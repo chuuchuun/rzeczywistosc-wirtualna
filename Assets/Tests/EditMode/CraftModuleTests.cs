@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.IO;
 using System.Numerics;
 using Glinianka.Core;
@@ -106,16 +107,16 @@ namespace Glinianka.Tests
         [Test]
         public void LaterPhases_StillWorkThroughLegacyLogic()
         {
-            var m = new CraftModule(legacy: new CraftStub { ShapeSeconds = 1f, FiringSeconds = 1f, PaintingSeconds = 1f, DecorationSeconds = 1f });
-            bool shapeOk = false, fired = false, paintOk = false;
-            m.ShapeAcceptabilityChanged += v => shapeOk = v;
+            var m = new CraftModule(legacy: new CraftStub { FiringSeconds = 1f, PaintingSeconds = 1f, DecorationSeconds = 1f });
+            bool decorOk = false, fired = false, paintOk = false;
+            m.DecorationsSatisfiedChanged += v => decorOk = v;
             m.FiringFinished += () => fired = true;
             m.PaintingSatisfiedChanged += v => paintOk = v;
 
-            m.BeginPhase(StateId.S7);
+            m.BeginPhase(StateId.S8);
             Run(m, 1.2f, Keys(1f));
-            Assert.IsTrue(shapeOk);
-            Assert.IsTrue(m.ShapeAcceptable);
+            Assert.IsTrue(decorOk);
+            Assert.IsTrue(m.DecorationsSatisfied);
 
             m.BeginPhase(StateId.S10);
             m.StartFiring();
@@ -128,6 +129,179 @@ namespace Glinianka.Tests
 
             var score = m.Evaluate(new TaskPattern());
             Assert.That(score.Stars, Is.InRange(1, 3));
+        }
+
+        // ---------- S7: ksztaltowanie ----------
+
+        private static CraftModule Shaping(TaskPattern? pattern = null)
+        {
+            var m = new CraftModule();
+            m.SetTaskPattern(pattern ?? new TaskPattern { FreeMode = true });
+            m.BeginPhase(StateId.S6);
+            m.BeginPhase(StateId.S7);
+            m.Wheel.SetSpeed(120f);
+            m.SetToolConfig(new ToolConfig { Tool = ToolType.Waleczek, Size = 0.524f }); // glowica ~1.5 cm
+            return m;
+        }
+
+        /// <summary>Prowadzi glowice od (d, y0) do (d, y1) w ciagu seconds z pelnym RT.</summary>
+        private static void Sweep(CraftModule m, float d, float y0, float y1, float seconds, float rt = 1f)
+        {
+            const float dt = 1f / 60f;
+            int n = Math.Max(1, (int)Math.Round(seconds / dt));
+            for (int i = 0; i <= n; i++)
+            {
+                float y = y0 + (y1 - y0) * i / n;
+                m.SetInput(Pose(rt, new Vector3(d, y, 0f)));
+                m.Tick(dt, false);
+            }
+            m.SetInput(Pose(0f, new Vector3(0.3f, 0.05f, 0f))); // puszczenie = koniec pociagniecia
+            m.Tick(dt, false);
+        }
+
+        /// <summary>
+        /// "Garncarz ze skryptu": otwiera bryle od gory, poszerza wnetrze i ocienia scianke z zewnatrz,
+        /// az warunek P12 (grubosc 6-12 mm na 90% powierzchni) zostanie spelniony. Dowod, ze S7 da sie przejsc
+        /// samymi pozami kontrolera.
+        /// </summary>
+        private static int ThrowCylinderVase(CraftModule m, float innerR = 0.045f, float wall = 0.009f, int maxCycles = 12)
+        {
+            float r = m.Tool.Radius;
+            float bottom = m.Settings.Physics.FloorThickness + 0.002f;
+            Sweep(m, 0f, m.Profile.Height + r * 0.5f, bottom + r, 4f); // otwarcie wzdluz osi
+            int cycles = 0;
+            while (!m.ShapeAcceptable && cycles < maxCycles)
+            {
+                cycles++;
+                Sweep(m, innerR - r, bottom, m.Profile.Height, 3f);        // wnetrze na zewnatrz
+                Sweep(m, innerR + wall + r, m.Profile.Height, bottom, 3f); // scianka z zewnatrz do srodka
+            }
+            return cycles;
+        }
+
+        [Test]
+        public void Shaping_WithoutPose_DoesNothing()
+        {
+            var m = Shaping();
+            int rev = m.Profile.Revision;
+            Run(m, 2f, Keys(1f));
+            Assert.AreEqual(rev, m.Profile.Revision);
+            Assert.IsFalse(m.InContact);
+        }
+
+        [Test]
+        public void Shaping_ToolInAirOrWithoutTrigger_DoesNothing()
+        {
+            var m = Shaping();
+            int rev = m.Profile.Revision;
+            Run(m, 1f, Pose(1f, new Vector3(0.3f, 0.05f, 0f)));
+            Run(m, 1f, Pose(0f, new Vector3(0.07f, 0.05f, 0f)));
+            Assert.AreEqual(rev, m.Profile.Revision);
+            Assert.AreEqual(0, m.Deformer.UndoCount);
+        }
+
+        [Test]
+        public void Shaping_PressWithPose_ChangesClay_UndoRestores()
+        {
+            var m = Shaping();
+            float r0 = m.Profile.Outer(12, 0);
+            Sweep(m, 0.07f, 0.04f, 0.04f, 1f);
+            int ring = (int)Math.Round(m.Profile.RingAt(0.04f));
+            Assert.Less(m.Profile.MeanOuter(ring), r0 - 0.003f);
+            Assert.AreEqual(1, m.Deformer.UndoCount, "jedno pociagniecie = jeden krok");
+            Assert.Greater(m.Telemetry.WheelRpm!.Value, 100f);
+
+            m.Undo();
+            Assert.AreEqual(r0, m.Profile.Outer(12, 0), 1e-6f);
+            Assert.AreEqual(0.10f, m.Profile.Height, 1e-6f);
+        }
+
+        [Test]
+        public void Shaping_TelemetryShowsWallThicknessAtTool()
+        {
+            var m = Shaping();
+            for (int r = 5; r < m.Profile.Rings; r++)
+                for (int s = 0; s < m.Profile.Segments; s++) m.Profile.SetInner(r, s, 0.055f);
+            m.SetInput(Pose(0f, new Vector3(0.07f, 0.06f, 0f)));
+            m.Tick(1f / 60f, false);
+            Assert.AreEqual(10f, m.Telemetry.WallThicknessMm!.Value, 0.1f);
+        }
+
+        [Test]
+        public void Shaping_MagnetPullsToolToSurface()
+        {
+            var m = Shaping();
+            m.SetInput(CraftInput.FromController(0f, 1f, 0f, 0f, true, new Vector3(0.09f, 0.05f, 0f), Quaternion.Identity));
+            m.Tick(1f / 60f, false);
+            Assert.IsTrue(m.ToolSnapped);
+            Assert.IsTrue(m.InContact);
+            Assert.AreEqual(m.Profile.RadiusAt(0.05f, 0f) + m.Tool.Radius, m.ToolCenter.X, 1e-4f);
+        }
+
+        [Test]
+        public void Shaping_ToolSizeFromConfigAndRightStick()
+        {
+            var m = Shaping();
+            float before = m.Tool.Radius;
+            m.SetInput(CraftInput.FromController(0f, 0f, 0f, 1f, false, Vector3.Zero, Quaternion.Identity));
+            for (int i = 0; i < 30; i++) m.Tick(1f / 60f, false);
+            Assert.Greater(m.Tool.Radius, before);
+
+            m.SetToolConfig(new ToolConfig { Tool = ToolType.Pedzel, Size = 0.1f });
+            Assert.IsInstanceOf<RollerTool>(m.Tool, "pedzel nie zmienia narzedzia formujacego");
+            m.SetToolConfig(new ToolConfig { Tool = ToolType.Petla, Size = 0.1f });
+            Assert.IsInstanceOf<LoopTool>(m.Tool);
+        }
+
+        [Test]
+        public void Shaping_ThinWall_CollapsesAndRaisesWallCollapsed()
+        {
+            var m = Shaping();
+            int collapsed = 0;
+            m.WallCollapsed += () => collapsed++;
+            for (int r = 5; r < m.Profile.Rings; r++)
+                for (int s = 0; s < m.Profile.Segments; s++) m.Profile.SetInner(r, s, 0.058f);
+            // docisk scianki z zewnatrz do ~2 mm
+            Sweep(m, 0.06f + m.Tool.Radius, 0.06f, 0.06f, 1f);
+            Assert.AreEqual(1, collapsed);
+            Assert.IsTrue(m.Physics.IsCollapsed);
+            Assert.IsFalse(m.ShapeAcceptable);
+
+            m.Undo();
+            Assert.IsFalse(m.Physics.IsCollapsed, "X cofa zawalenie");
+        }
+
+        [Test]
+        public void Shaping_ScriptedPotter_ReachesP12_InFreeMode()
+        {
+            var m = Shaping();
+            int changes = 0;
+            m.ShapeAcceptabilityChanged += v => { if (v) changes++; };
+            Assert.IsFalse(m.ShapeAcceptable, "swieza bryla nie spelnia P12");
+
+            int cycles = ThrowCylinderVase(m);
+            TestContext.WriteLine("cykle=" + cycles + " pokrycie=" + m.ThicknessCoverage + " wysokosc=" + m.Profile.Height
+                + " objetosc=" + m.Profile.Volume() + " zawalenie=" + m.Physics.IsCollapsed);
+
+            Assert.IsFalse(m.Physics.IsCollapsed);
+            Assert.GreaterOrEqual(m.ThicknessCoverage, 0.9f);
+            Assert.IsTrue(m.ShapeAcceptable);
+            Assert.AreEqual(1, changes);
+            Assert.Greater(m.Profile.Height, 0.2f, "scianki wyciagniete w gore");
+        }
+
+        [Test]
+        public void Shaping_ProfileMustMatchPattern_UnlessFreeMode()
+        {
+            var pattern = new TaskPattern { Profile = new[] { 0.55f, 0.62f, 0.70f, 0.78f, 0.86f, 0.94f, 1.00f, 0.97f, 0.90f, 0.80f, 0.70f, 0.64f } };
+            var m = Shaping(pattern);
+            ThrowCylinderVase(m, maxCycles: 6);
+            Assert.GreaterOrEqual(m.ThicknessCoverage, 0.9f, "grubosc w normie");
+            Assert.Greater(m.ProfileError, 0.08f, "walec to nie wazon z wzoru");
+            Assert.IsFalse(m.ShapeAcceptable);
+
+            m.SetTaskPattern(new TaskPattern { FreeMode = true, Profile = pattern.Profile });
+            Assert.IsTrue(m.ShapeAcceptable, "tryb swobodny nie sprawdza profilu");
         }
 
         [Test]

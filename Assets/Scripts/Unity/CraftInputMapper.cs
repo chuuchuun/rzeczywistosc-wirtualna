@@ -24,7 +24,8 @@ namespace Glinianka.Unity
                 rightStickY: frame.RightStick.Y,
                 hasPose: false,
                 toolPosition: new System.Numerics.Vector3(pose.Position.X, pose.Position.Y, pose.Position.Z),
-                toolRotation: new System.Numerics.Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W));
+                toolRotation: new System.Numerics.Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W),
+                addClay: frame.RG);
         }
     }
 }

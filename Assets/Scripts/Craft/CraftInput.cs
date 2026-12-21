@@ -45,6 +45,9 @@ namespace Glinianka.Craft
         /// <summary>Prawa galka, os Y, -1..1: zmiana rozmiaru narzedzia.</summary>
         public float SizeStick;
 
+        /// <summary>RG: doklejanie gliny w miejscu narzedzia (S7: "RG - doklej gline").</summary>
+        public bool AddClay;
+
         public static CraftInput Empty => new CraftInput { ToolRotation = Quaternion.Identity };
 
         /// <summary>Wejscie bez pozy, tylko z dociskiem RT (zgodnosc z CraftStub.SetTrigger i smoke testem).</summary>
@@ -66,7 +69,8 @@ namespace Glinianka.Craft
             float rightStickY,
             bool hasPose,
             Vector3 toolPosition,
-            Quaternion toolRotation)
+            Quaternion toolRotation,
+            bool addClay = false)
         {
             var input = new CraftInput
             {
@@ -76,7 +80,8 @@ namespace Glinianka.Craft
                 Pressure = rightTrigger,
                 Magnet = Clamp01(leftTrigger) >= MagnetThreshold,
                 WheelStick = leftStickY,
-                SizeStick = rightStickY
+                SizeStick = rightStickY,
+                AddClay = addClay
             };
             return input.Normalized();
         }

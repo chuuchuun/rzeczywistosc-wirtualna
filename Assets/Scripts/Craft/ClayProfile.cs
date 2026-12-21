@@ -28,6 +28,9 @@ namespace Glinianka.Craft
         private readonly bool[] _dirtyRings;
         private float _height;
 
+        /// <summary>Licznik zmian ksztaltu: rosnie przy kazdej zmianie promieni lub wysokosci.</summary>
+        public int Revision { get; private set; }
+
         public int Rings { get; }
         public int Segments { get; }
 
@@ -116,6 +119,7 @@ namespace Glinianka.Craft
             if (Math.Abs(v - _outer[i]) < 1e-7f) return;
             _outer[i] = v;
             _dirtyRings[ring] = true;
+            Revision++;
         }
 
         /// <summary>Ustawia promien wewnetrzny (0 = pelna glina); nie wiecej niz promien zewnetrzny - <see cref="MinRadius"/>.</summary>
@@ -127,6 +131,7 @@ namespace Glinianka.Craft
             if (Math.Abs(v - _inner[i]) < 1e-7f) return;
             _inner[i] = v;
             _dirtyRings[ring] = true;
+            Revision++;
         }
 
         /// <summary>Grubosc scianki [m]; dla pelnej gliny (inner = 0) rowna promieniowi zewnetrznemu.</summary>
@@ -199,6 +204,7 @@ namespace Glinianka.Craft
 
         public void MarkAllDirty()
         {
+            Revision++;
             for (int i = 0; i < _dirtyRings.Length; i++) _dirtyRings[i] = true;
         }
 
