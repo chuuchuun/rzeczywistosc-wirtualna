@@ -42,7 +42,7 @@ namespace Glinianka.Craft
     /// (CraftStub) i beda zastepowane kolejno, tak by pelna sciezka S1-S12 dzialala przez caly czas.
     /// </para>
     /// </summary>
-    public sealed class CraftModule : ICraftModule
+    public sealed class CraftModule : ICraftDriver
     {
         private readonly CraftSettings _settings;
         private readonly CraftStub _legacy;
@@ -104,7 +104,11 @@ namespace Glinianka.Craft
         /// <summary>Czy narzedzie dotyka gliny w tej klatce.</summary>
         public bool InContact { get; private set; }
 
-        /// <summary>Polozenie glowicy narzedzia po magnesie (uklad gliny) - do widoku.</summary>
+        /// <summary>
+        /// Polozenie glowicy narzedzia po magnesie w ukladzie glowicy kola (nieobracajacym sie) - do widoku.
+        /// Uwaga: CraftInput.ToolPosition tez jest w tym ukladzie; profil gliny obraca sie razem z kolem
+        /// o <see cref="WheelController.Angle"/>, wiec modul przelicza pozycje (<see cref="ToClayFrame"/>).
+        /// </summary>
         public Vector3 ToolCenter { get; private set; }
 
         /// <summary>Czy magnes przyciagnal narzedzie w tej klatce.</summary>
@@ -244,7 +248,7 @@ namespace Glinianka.Craft
         {
             // Bez pozy kontrolera (klawiatura w edytorze) docisk RT dziala zawsze, jak dlonie na glinie.
             ToolCenter = _input.ToolPosition;
-            InContact = !_input.HasPose || IsTouchingClay(_input.ToolPosition);
+            InContact = !_input.HasPose || IsTouchingClay(ToClayFrame(_input.ToolPosition));
             Wheel.Tick(dt, _input.WheelStick, _input.Pressure, InContact);
             _telemetry = new TelemetryData
             {
@@ -260,14 +264,14 @@ namespace Glinianka.Craft
             if (_input.SizeStick != 0f) _tool.Size += _input.SizeStick * _settings.SizeStickRate * dt;
 
             float radius = _tool.Radius;
-            Vector3 center = _input.ToolPosition;
+            Vector3 center = ToClayFrame(_input.ToolPosition);
             ToolSnapped = false;
             if (_input.HasPose && _input.Magnet)
             {
                 center = _magnet.Snap(center, radius, Profile, _input.Pressure, out bool snapped);
                 ToolSnapped = snapped;
             }
-            ToolCenter = center;
+            ToolCenter = FromClayFrame(center);
 
             InContact = _input.HasPose && IsTouchingClay(center, radius);
             bool pressing = InContact && _input.Pressure >= _settings.Wheel.MinPressure;
@@ -325,6 +329,20 @@ namespace Glinianka.Craft
             if (_shapeOk == value) return;
             _shapeOk = value;
             ShapeAcceptabilityChanged?.Invoke(value);
+        }
+
+        /// <summary>Punkt z ukladu glowicy kola do ukladu obracajacej sie gliny (obrot o -Angle wokol Y).</summary>
+        public Vector3 ToClayFrame(Vector3 wheelPoint) => RotateY(wheelPoint, -Wheel.Angle);
+
+        /// <summary>Punkt z ukladu gliny do ukladu glowicy kola (obrot o +Angle wokol Y).</summary>
+        public Vector3 FromClayFrame(Vector3 clayPoint) => RotateY(clayPoint, Wheel.Angle);
+
+        /// <summary>Obrot w konwencji profilu: kat rosnie od +X do +Z (theta -> theta + angle).</summary>
+        private static Vector3 RotateY(Vector3 p, float angle)
+        {
+            if (angle == 0f) return p;
+            float c = (float)Math.Cos(angle), s = (float)Math.Sin(angle);
+            return new Vector3(p.X * c - p.Z * s, p.Y, p.X * s + p.Z * c);
         }
 
         /// <summary>Czy kula (srodek w ukladzie gliny, promien extra) dotyka bryly z tolerancja ContactTolerance.</summary>

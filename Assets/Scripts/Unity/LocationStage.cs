@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Glinianka.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,6 +14,9 @@ namespace Glinianka.Unity
     public sealed class LocationStage : MonoBehaviour
     {
         public Location CurrentLocation { get; private set; } = (Location)(-1);
+
+        /// <summary>Srodowisko lokacji zbudowane (modul Craft stawia na kole glina zamiast bryly-zastepstwa).</summary>
+        public static event Action<LocationStage>? Built;
 
         public static void Build(Location location) => Build(location, SceneManager.GetActiveScene());
 
@@ -108,6 +112,8 @@ namespace Glinianka.Unity
                     CreatePrimitive(PrimitiveType.Cube, "Easel", new Vector3(0f, 1.2f, 1.5f), new Vector3(1.2f, 0.9f, 0.06f), new Color(0.82f, 0.80f, 0.74f));
                     break;
             }
+
+            Built?.Invoke(this);
         }
 
         private GameObject CreatePrimitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)

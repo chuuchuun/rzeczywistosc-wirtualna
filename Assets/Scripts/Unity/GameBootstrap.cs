@@ -4,6 +4,7 @@ using System.IO;
 using Glinianka.Core;
 using Glinianka.Core.States;
 using Glinianka.Craft;
+using Glinianka.CraftView;
 using Glinianka.Input;
 using Glinianka.Link;
 using Glinianka.Shared;
@@ -27,7 +28,19 @@ namespace Glinianka.Unity
         public AppStateMachine Machine { get; private set; } = null!;
         public XrStub Xr { get; private set; } = null!;
         public LinkStub Link { get; private set; } = null!;
-        public CraftStub Craft { get; private set; } = null!;
+        /// <summary>Modul Craft w petli klatki: CraftModule w grze, CraftStub w tescie dymnym.</summary>
+        public ICraftDriver Craft { get; private set; } = null!;
+
+        /// <summary>Zastepstwo Craft: caly modul w smoke tescie, w grze - fazy jeszcze bez prawdziwej implementacji (S8-S12).</summary>
+        public CraftStub CraftStub { get; private set; } = null!;
+
+        /// <summary>Prawdziwy modul Craft (null w smoke tescie).</summary>
+        public CraftModule? CraftModule { get; private set; }
+
+        /// <summary>Widok gliny i narzedzia w scenie (null w smoke tescie).</summary>
+        public CraftPresenter? CraftPresenter { get; private set; }
+
+        private ToolConfig? _lastToolConfig;
         public InputRouter InputRouter { get; private set; } = null!;
         public LocalizationService Localization { get; private set; } = null!;
 
@@ -78,6 +91,7 @@ namespace Glinianka.Unity
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            LocationStage.Built -= OnStageBuilt;
             if (Instance == this) Instance = null;
         }
 
@@ -134,7 +148,22 @@ namespace Glinianka.Unity
             Xr = new XrStub { InitDelaySeconds = 0.8f };
             Xr.Begin();
             Link = new LinkStub(save.LastConfig, randomSeed: 0);
-            Craft = new CraftStub();
+            CraftStub = new CraftStub();
+            if (IsSmokeTestRequested())
+            {
+                // Smoke przechodzi S6-S8 samym RT (bez pozy narzedzia) - zostaje przy zastepstwie.
+                Craft = CraftStub;
+            }
+            else
+            {
+                CraftModule = new CraftModule(legacy: CraftStub);
+                Craft = CraftModule;
+                var craftGo = new GameObject("Glinianka.Craft");
+                DontDestroyOnLoad(craftGo);
+                CraftPresenter = craftGo.AddComponent<CraftPresenter>();
+                CraftPresenter.Bind(CraftModule);
+                LocationStage.Built += OnStageBuilt;
+            }
 
             var session = new SessionManager(settings);
             var hud = new HudController();
@@ -175,6 +204,9 @@ namespace Glinianka.Unity
 
         private void OnStateChanged(StateId from, StateId to)
         {
+            // Wzor biezacego zadania - kryteria P12 w S7 (profil, grubosc scianek).
+            if (CraftModule != null && (to == StateId.S6 || to == StateId.S7))
+                CraftModule.SetTaskPattern(Services.Tasks.Get(Services.Session.TaskIndex));
             UpdateConnectionStatus();
             Debug.Log("[Glinianka] Stan " + from + " -> " + to);
         }
@@ -185,7 +217,14 @@ namespace Glinianka.Unity
             float dt = Time.deltaTime;
 
             InputFrame frame = InputRouter.Poll(dt);
-            Craft.SetInput(CraftInputMapper.Map(frame, _smoke?.ForcedTrigger));
+            CraftInput craftInput = CraftInputMapper.Map(frame, _smoke?.ForcedTrigger);
+            if (CraftModule != null && CraftPresenter != null)
+            {
+                Vec3 p = frame.RightPose.Position;
+                craftInput = CraftPresenter.ApplyPose(craftInput, new Vector3(p.X, p.Y, p.Z));
+                SyncToolConfig();
+            }
+            Craft.SetInput(craftInput);
             Xr.Tick(dt);
             Link.Tick(dt);
             Craft.Tick(dt, Machine.IsPaused);
@@ -193,6 +232,22 @@ namespace Glinianka.Unity
 
             UpdateConnectionStatus();
             HandleDebugKeys();
+        }
+
+        /// <summary>LocationStage zbudowal lokacje - w pracowni widok Craft stawia glina na kole.</summary>
+        private void OnStageBuilt(LocationStage stage)
+        {
+            CraftPresenter?.AttachToStage(stage.transform, stage.CurrentLocation);
+        }
+
+        /// <summary>Narzedzie i rozmiar z telefonu (CONFIG) - przekazywane do Craft tylko przy zmianie.</summary>
+        private void SyncToolConfig()
+        {
+            if (CraftModule == null) return;
+            ToolConfig current = Link.CurrentConfig;
+            if (current == null || current.Equals(_lastToolConfig)) return;
+            _lastToolConfig = current.Clone();
+            CraftModule.SetToolConfig(current);
         }
 
         private void UpdateConnectionStatus()

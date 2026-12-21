@@ -27,6 +27,7 @@
     <Compile Include="..\..\Assets\Scripts\Input\**\*.cs" LinkBase="Input" />
     <Compile Include="..\..\Assets\Scripts\Link\**\*.cs" LinkBase="Link" />
     <Compile Include="..\..\Assets\Scripts\Craft\**\*.cs" LinkBase="Craft" />
+    <Compile Include="..\..\Assets\Scripts\CraftView\**\*.cs" LinkBase="CraftView" />
     <Compile Include="..\..\Assets\Scripts\Unity\**\*.cs" LinkBase="Unity" />
     <Compile Include="..\..\Assets\Scripts\Editor\**\*.cs" LinkBase="Editor" />
   </ItemGroup>
@@ -54,6 +55,14 @@
     </Reference>
     <Reference Include="UnityEngine.TextRenderingModule">
       <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.XRModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.XRModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEditor.CoreModule">

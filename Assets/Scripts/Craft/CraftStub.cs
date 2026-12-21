@@ -12,7 +12,7 @@ namespace Glinianka.Craft
     /// W docelowej wersji zastepuje go modul Craft (ClayMesh, ClayDeformer, ClayPhysics,
     /// narzedzia, KilnController, PaintSurface, ScoringService) implementujacy ICraftModule.
     /// </summary>
-    public sealed class CraftStub : ICraftModule
+    public sealed class CraftStub : ICraftDriver
     {
         // Czasy symulacji (demonstracja w edytorze).
         public float CenterRateMmPerSecond { get; set; } = 8f;
