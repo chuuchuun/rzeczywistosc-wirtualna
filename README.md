@@ -209,3 +209,55 @@ albo „Zakończ”.
   `dotnet build Tools/UnityCompileCheck` → **0 errors, 0 warnings**;
   Unity EditMode (przed ostatnimi 4 testami) → **126/126 passed**;
   smoke w zbudowanym playerze (`Build/Windows/GliniankaVR.exe -batchmode -gliniankaSmoke`) → **PASS**.
+
+---
+
+## 5. Moduł Craft (Pavel Khmialeuski) — gałąź `feature/craft`
+
+Zakres z harmonogramu Etapu III do 28.12: **siatka gliny i centrowanie**, **narzędzia, magnes, cofanie**,
+**fizyka gliny i zawalenie ścianki**. `CraftModule` zastępuje `CraftStub` za tym samym interfejsem
+`ICraftModule`; fazy jeszcze niezaimplementowane (S8 zdobienia, S10 wypał, S11 malowanie, S12 ocena)
+działają nadal na logice `CraftStub`, więc pełna ścieżka S1→S12 działa przez cały czas.
+
+### Pliki
+
+| Warstwa | Pliki | Co robią |
+|---|---|---|
+| Logika (czysty C#, `Assets/Scripts/Craft`, testowana w `dotnet test`) | `ClayProfile` | bryła 32×32 (promień zewnętrzny i wewnętrzny), objętość, grubość, „brudne” pierścienie, migawka bajtowa |
+| | `WheelController` | obroty z LS, centrowanie dociskiem RT, `CenterStable` (< 5 mm przez 2 s → P11) |
+| | `ClayDeformer` | `Press` (z zachowaniem objętości), `Cut`, `AddClay` (RG), `Smooth`; cofanie 20 pociągnięć |
+| | `ClayPhysics` | opór zależny od obrotów, zawalenie przy ściance < 3 mm lub zbyt wychylonej (`WallCollapsed`) |
+| | `Tools`, `MagnetSnap` | pętla, rylec, gładzik, wałeczek; magnes LT, głębokość z RT |
+| | `ShapeAnalysis` | P12: grubość 6–12 mm na ≥ 90% powierzchni, profil ≤ 8% od wzoru (poza trybem swobodnym); symetria |
+| | `ClayMeshData` | wierzchołki, normalne, UV, trójkąty 3 poziomów LOD (≈ 2,1 tys. wierzchołków, limit 4 tys.) |
+| | `CraftInput`, `ICraftDriver`, `CraftModule` | wejście klatki (poza, RT, LT, RG, gałki) i pętla formowania S6/S7 |
+| Widok (`Assets/Scripts/CraftView`, asmdef `Glinianka.CraftView`) | `ClayMeshView`, `CraftPresenter` | `Mesh` gliny na kole w pracowni (zamiast bryły z `LocationStage`), obrót z kołem, główka narzędzia, poza z kontrolera lub myszy |
+| Unity (`Assets/Scripts/Unity`) | `CraftInputMapper`, zmiany w `GameBootstrap`, `LocationStage`, `SmokeTestDriver` | `InputFrame` → `CraftInput`; `CraftModule` w grze, `CraftStub` w smoke teście; zdarzenie `LocationStage.Built` |
+
+Układy współrzędnych: `CraftInput.ToolPosition` jest w układzie głowicy koła (środek głowicy, Y w górę, metry);
+profil gliny obraca się z kołem, więc `CraftModule` przelicza pozę do układu gliny (`ToClayFrame`).
+
+### Sterowanie w edytorze (bez gogli)
+
+Mysz — położenie narzędzia (płaszczyzna przez oś koła), **LPM** lub **Shift** — docisk (RT), **Ctrl** — magnes (LT),
+**G** — doklej glinę (RG), **W/S** — obroty koła, **kółko myszy** — rozmiar narzędzia, **1–4** — pętla / rylec /
+gładzik / wałeczek. Poza VR glina jest powiększona 3× (`CraftPresenter.PreviewScale`). W S6: rozkręć koło (W),
+potem trzymaj LPM z kursorem na glinie. W S7: otwórz bryłę od góry wzdłuż osi, potem wyciągaj ścianki.
+
+### Weryfikacja
+
+* `dotnet test Tools/DotnetTests/Glinianka.Core.Tests.csproj` → **210/210 passed** (130 testów Core + 80 Craft),
+  w tym integracja S6→S7 z prawdziwym automatem stanów i „skryptowy garncarz”, który samymi pozami kontrolera
+  spełnia P12.
+* Warstwa Unity (`CraftView`, zmiany w `Unity/`) **nie była jeszcze uruchomiona w edytorze** — sprawdzona tylko
+  kompilacją względem zastępstw API Unity. Do zrobienia w Unity 6000.6.7f1: Play w `Pracownia.unity`,
+  Test Runner → PlayMode (`CraftPlayModeTests`), smoke test.
+
+### Otwarte sprawy
+
+* **Checkpointy nie zapisują kształtu gliny.** `ICraftModule` nie ma zapisu/odczytu gliny, więc P14 (S8→S7) i
+  P07 („Kontynuuj”) nie przywracają kształtu. Propozycja: `byte[] CaptureClay()` / `RestoreClay(byte[])`
+  w kontrakcie, Core zapisuje wynik w `SessionData.claySnapshot` (`ClayProfile.ToBytes/FromBytes` już są).
+* Poza kontrolera w goglach: `CraftPresenter.TrackingSpace` trzeba wskazać po dodaniu rigu Meta XR.
+* Strojenie w goglach (`CraftSettings`): rozmiar startowej bryły (wazon dochodzi do limitu 34 cm), szybkość
+  odkształcania, progi zawalenia.
