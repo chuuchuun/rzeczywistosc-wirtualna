@@ -185,8 +185,7 @@ namespace Glinianka.Unity
             float dt = Time.deltaTime;
 
             InputFrame frame = InputRouter.Poll(dt);
-            float trigger = _smoke != null && _smoke.ForcedTrigger.HasValue ? _smoke.ForcedTrigger.Value : frame.RT;
-            Craft.SetTrigger(trigger);
+            Craft.SetInput(CraftInputMapper.Map(frame, _smoke?.ForcedTrigger));
             Xr.Tick(dt);
             Link.Tick(dt);
             Craft.Tick(dt, Machine.IsPaused);

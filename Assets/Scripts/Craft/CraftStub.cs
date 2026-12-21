@@ -74,10 +74,20 @@ namespace Glinianka.Craft
             FiringSeconds = timings.FiringSeconds;
         }
 
+        /// <summary>Ostatnie wejscie przekazane przez <see cref="SetInput"/>.</summary>
+        public CraftInput LastInput { get; private set; } = CraftInput.Empty;
+
         /// <summary>Nacisk spustu RT (0..1) z biezacej klatki InputRouter.Poll.</summary>
         public void SetTrigger(float rightTrigger)
         {
-            _rt = rightTrigger < 0f ? 0f : (rightTrigger > 1f ? 1f : rightTrigger);
+            SetInput(CraftInput.FromTrigger(rightTrigger));
+        }
+
+        /// <summary>Pelne wejscie klatki; zastepstwo korzysta tylko z docisku RT.</summary>
+        public void SetInput(CraftInput input)
+        {
+            LastInput = input.Normalized();
+            _rt = LastInput.Pressure;
         }
 
         public void BeginPhase(StateId phase)
