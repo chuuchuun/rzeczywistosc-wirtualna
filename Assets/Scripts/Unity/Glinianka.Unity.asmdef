@@ -1,0 +1,20 @@
+{
+    "name": "Glinianka.Unity",
+    "rootNamespace": "Glinianka.Unity",
+    "references": [
+        "Glinianka.Shared",
+        "Glinianka.Core",
+        "Glinianka.Input",
+        "Glinianka.Link",
+        "Glinianka.Craft"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

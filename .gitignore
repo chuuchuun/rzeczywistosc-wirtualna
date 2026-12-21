@@ -1,0 +1,52 @@
+# --- Unity ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Pliki generowane przez Unity
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# --- Narzedzia dotnet (Tools/) ---
+!Tools/DotnetTests/Glinianka.Core.Tests.csproj
+!Tools/UnityCompileCheck/Glinianka.UnityCompileCheck.csproj
+Tools/**/bin/
+Tools/**/obj/
+
+# --- Artefakty testow / odzyskane sceny Unity ---
+Assets/InitTestScene*.unity
+Assets/InitTestScene*.unity.meta
+Assets/_Recovery/
+Assets/_Recovery.meta
+
+# --- Lokalne ustawienia Meta XR (generowane, zawieraja token Dev Agenta) ---
+Assets/Resources/DevAgentSettings.asset
+Assets/Resources/DevAgentSettings.asset.meta
+
+# --- IDE / system ---
+.vs/
+.idea/
+*.DotSettings.user
+.DS_Store
+Thumbs.db

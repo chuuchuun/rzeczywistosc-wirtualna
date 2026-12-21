@@ -1,0 +1,28 @@
+{
+    "name": "Glinianka.Tests.EditMode",
+    "rootNamespace": "Glinianka.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Glinianka.Shared",
+        "Glinianka.Core",
+        "Glinianka.Input",
+        "Glinianka.Link",
+        "Glinianka.Craft"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

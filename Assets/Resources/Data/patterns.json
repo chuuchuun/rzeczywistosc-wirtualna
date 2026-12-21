@@ -1,0 +1,54 @@
+[
+  {
+    "id": "task-1",
+    "number": 1,
+    "name": "Wazon klasyczny",
+    "minHeightCm": 24,
+    "maxHeightCm": 28,
+    "minWallMm": 6,
+    "maxWallMm": 12,
+    "minSymmetryPercent": 85,
+    "freeMode": false,
+    "requiredDecorations": 2,
+    "profile": [0.55, 0.62, 0.70, 0.78, 0.86, 0.94, 1.00, 0.97, 0.90, 0.80, 0.70, 0.64]
+  },
+  {
+    "id": "task-2",
+    "number": 2,
+    "name": "Wazon z uchwytami",
+    "minHeightCm": 24,
+    "maxHeightCm": 28,
+    "minWallMm": 6,
+    "maxWallMm": 12,
+    "minSymmetryPercent": 85,
+    "freeMode": false,
+    "requiredDecorations": 3,
+    "profile": [0.50, 0.56, 0.62, 0.70, 0.80, 0.88, 0.96, 0.94, 0.90, 0.80, 0.66, 0.60]
+  },
+  {
+    "id": "task-3",
+    "number": 3,
+    "name": "Wazon smukly",
+    "minHeightCm": 24,
+    "maxHeightCm": 28,
+    "minWallMm": 6,
+    "maxWallMm": 12,
+    "minSymmetryPercent": 85,
+    "freeMode": false,
+    "requiredDecorations": 2,
+    "profile": [0.46, 0.48, 0.54, 0.58, 0.64, 0.70, 0.78, 0.86, 0.92, 0.82, 0.70, 0.60]
+  },
+  {
+    "id": "task-4",
+    "number": 4,
+    "name": "Tryb swobodny",
+    "minHeightCm": 24,
+    "maxHeightCm": 28,
+    "minWallMm": 6,
+    "maxWallMm": 12,
+    "minSymmetryPercent": 85,
+    "freeMode": true,
+    "requiredDecorations": 1,
+    "profile": [0.55, 0.62, 0.70, 0.78, 0.86, 0.94, 1.00, 0.95, 0.90, 0.80, 0.70, 0.64]
+  }
+]

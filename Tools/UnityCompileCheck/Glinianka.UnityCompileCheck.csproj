@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kontrola kompilacji skryptow warstwy Unity (Assets/Scripts/Unity + Editor) bez uruchamiania edytora:
+      dotnet build Tools/UnityCompileCheck/Glinianka.UnityCompileCheck.csproj
+    Kompiluje wszystkie skrypty projektu przeciwko DLL z zainstalowanego Unity 6000.6.7f1
+    (nie wymaga licencji ani polaczenia z siecia). Sciezke do Unity mozna nadpisac:
+      dotnet build ... -p:UnityManaged="D:\Unity\...\Editor\Data\Managed"
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>Glinianka.UnityCompileCheck</AssemblyName>
+    <RootNamespace>Glinianka</RootNamespace>
+    <DefineConstants>UNITY_EDITOR;UNITY_STANDALONE;UNITY_STANDALONE_WIN;UNITY_6000_0_OR_NEWER</DefineConstants>
+    <UnityManaged Condition="'$(UnityManaged)' == ''">C:\Program Files\Unity\Hub\Editor\6000.6.7f1\Editor\Data\Managed</UnityManaged>
+    <NoWarn>CS1701;CS1702;CS8632</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Scripts\Shared\**\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\**\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\Assets\Scripts\Input\**\*.cs" LinkBase="Input" />
+    <Compile Include="..\..\Assets\Scripts\Link\**\*.cs" LinkBase="Link" />
+    <Compile Include="..\..\Assets\Scripts\Craft\**\*.cs" LinkBase="Craft" />
+    <Compile Include="..\..\Assets\Scripts\Unity\**\*.cs" LinkBase="Unity" />
+    <Compile Include="..\..\Assets\Scripts\Editor\**\*.cs" LinkBase="Editor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="UnityEngine">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ScriptingModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.ScriptingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEditor.CoreModule">
+      <HintPath>$(UnityManaged)\UnityEngine\UnityEditor.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(UnityManaged)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

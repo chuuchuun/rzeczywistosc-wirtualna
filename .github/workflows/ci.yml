@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # Testy logiki Core bez Unity (te same pliki zrodlowe i testy NUnit, co EditMode w Unity).
+  dotnet-tests:
+    name: Core tests (dotnet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: dotnet test
+        run: dotnet test Tools/DotnetTests/Glinianka.Core.Tests.csproj --nologo --verbosity normal
+
+  # Testy EditMode w Unity 6000.6.7f1 - uruchamiane recznie (workflow_dispatch),
+  # gdy w repozytorium sa sekrety UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD (game-ci).
+  unity-editmode:
+    name: Unity EditMode tests
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          testMode: editmode
+          artifactsPath: test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-test-results
+          path: test-results

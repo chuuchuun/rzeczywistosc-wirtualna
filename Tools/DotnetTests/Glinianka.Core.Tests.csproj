@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uruchomienie testow logiki Core bez Unity (np. w CI):
+      dotnet test Tools/DotnetTests/Glinianka.Core.Tests.csproj
+    Kompiluje te same pliki zrodlowe i te same testy NUnit, ktore w Unity sa testami EditMode
+    (Assets/Tests/EditMode). Warstwa Unity (Assets/Scripts/Unity) nie jest tu kompilowana.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+    <RootNamespace>Glinianka.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Scripts\Shared\**\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\**\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\Assets\Scripts\Input\**\*.cs" LinkBase="Input" />
+    <Compile Include="..\..\Assets\Scripts\Link\**\*.cs" LinkBase="Link" />
+    <Compile Include="..\..\Assets\Scripts\Craft\**\*.cs" LinkBase="Craft" />
+    <Compile Include="..\..\Assets\Tests\EditMode\**\*.cs" LinkBase="Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\Assets\Resources\Data\*.json" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+</Project>

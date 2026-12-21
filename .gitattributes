@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+*.cs text eol=lf
+*.json text eol=lf
+*.unity text eol=lf
+*.asmdef text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.csproj text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf
+*.txt text eol=lf
+
+*.png binary
+*.jpg binary
+*.fbx binary
+*.wav binary
+*.ogg binary

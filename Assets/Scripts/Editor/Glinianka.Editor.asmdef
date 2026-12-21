@@ -1,0 +1,20 @@
+{
+    "name": "Glinianka.Editor",
+    "rootNamespace": "Glinianka.EditorTools",
+    "references": [
+        "Glinianka.Shared",
+        "Glinianka.Core",
+        "Glinianka.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
