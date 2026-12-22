@@ -15,6 +15,9 @@ namespace Glinianka.CraftView
         public float Lod1Distance = 1.2f;
         public float Lod2Distance = 2.5f;
 
+        /// <summary>Kamera do wyboru LOD (np. srodkowe oko rigu VR). Pusta = Camera.main.</summary>
+        public Camera? LodCamera;
+
         private ClayMeshData? _data;
         private Mesh? _mesh;
         private Vector3[] _vertices = System.Array.Empty<Vector3>();
@@ -77,7 +80,7 @@ namespace Glinianka.CraftView
 
         private void UpdateLod()
         {
-            Camera? cam = Camera.main;
+            Camera? cam = LodCamera != null ? LodCamera : Camera.main;
             if (cam == null) return;
             float scale = Mathf.Max(1e-3f, transform.lossyScale.x);
             float distance = Vector3.Distance(cam.transform.position, transform.position) / scale;

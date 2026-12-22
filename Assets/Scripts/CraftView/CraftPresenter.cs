@@ -42,6 +42,17 @@ namespace Glinianka.CraftView
 
         public CraftModule? Module => _module;
         public Transform? ClayRoot => _clayRoot;
+        public Transform? ClayMesh => _clayMesh;
+        public Transform? ToolHead => _tool;
+        public Renderer? ToolRenderer => _toolRenderer;
+
+        /// <summary>Kolory glowicy narzedzia: przyciagnieta magnesem / w kontakcie z glina / w powietrzu.</summary>
+        public static readonly Color SnappedColor = new Color(0.35f, 0.6f, 1f);
+        public static readonly Color ContactColor = new Color(1f, 0.6f, 0.2f);
+        public static readonly Color IdleColor = new Color(0.9f, 0.9f, 0.9f);
+
+        /// <summary>Srednica glowicy w S6 (centrowanie: dlonie, nie narzedzie).</summary>
+        public const float CenteringHandDiameter = 0.02f;
 
         /// <summary>Czy gogle sa aktywne (wtedy poza z kontrolera, bez powiekszenia).</summary>
         public static bool IsXrActive
@@ -128,12 +139,43 @@ namespace Glinianka.CraftView
                 if (mouseHeld) input.Pressure = 1f;
                 HandleEditorKeys(ref input);
             }
+            return ApplyWorldPose(input, world);
+        }
 
+        /// <summary>
+        /// Ustawia poze narzedzia z punktu w ukladzie swiata (przeliczonego do ukladu glowicy kola).
+        /// Bez gliny na kole (inna lokacja) zwraca wejscie bez zmian.
+        /// </summary>
+        public CraftInput ApplyWorldPose(CraftInput input, Vector3 world)
+        {
+            _hasPose = false;
+            if (_module == null || _clayRoot == null) return input;
             Vector3 local = _clayRoot.InverseTransformPoint(world);
             input.HasPose = true;
             input.ToolPosition = new System.Numerics.Vector3(local.x, local.y, local.z);
             _hasPose = true;
             return input.Normalized();
+        }
+
+        /// <summary>Kolor glowicy: magnes ma pierwszenstwo przed kontaktem.</summary>
+        public static Color ToolColor(bool snapped, bool inContact) =>
+            snapped ? SnappedColor : (inContact ? ContactColor : IdleColor);
+
+        /// <summary>
+        /// Punkt pod kursorem: promien z kamery przeciety z pionowa plaszczyzna przez os kola (<paramref name="axisPoint"/>),
+        /// zwrocona do kamery. False, gdy promien jest rownolegly do plaszczyzny albo biegnie od niej.
+        /// </summary>
+        public static bool ScreenToWheelPlane(Camera cam, Vector2 screenPoint, Vector3 axisPoint, out Vector3 world)
+        {
+            world = Vector3.zero;
+            Vector3 normal = -cam.transform.forward;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 1e-6f) normal = Vector3.back;
+            var plane = new Plane(normal.normalized, axisPoint);
+            Ray ray = cam.ScreenPointToRay(screenPoint);
+            if (!plane.Raycast(ray, out float enter)) return false;
+            world = ray.GetPoint(enter);
+            return true;
         }
 
         private void LateUpdate()
@@ -159,15 +201,10 @@ namespace Glinianka.CraftView
 
             System.Numerics.Vector3 c = _module.ToolCenter;
             _tool.localPosition = new Vector3(c.X, c.Y, c.Z);
-            float diameter = phase == StateId.S7 ? 2f * _module.Tool.Radius : 0.02f;
+            float diameter = phase == StateId.S7 ? 2f * _module.Tool.Radius : CenteringHandDiameter;
             _tool.localScale = Vector3.one * diameter;
 
-            if (_toolRenderer != null)
-            {
-                Color color = _module.ToolSnapped ? new Color(0.35f, 0.6f, 1f)
-                    : (_module.InContact ? new Color(1f, 0.6f, 0.2f) : new Color(0.9f, 0.9f, 0.9f));
-                _toolRenderer.material.color = color;
-            }
+            if (_toolRenderer != null) _toolRenderer.material.color = ToolColor(_module.ToolSnapped, _module.InContact);
         }
 
         /// <summary>Mysz: promien z kamery przeciety z pionowa plaszczyzna przez os kola, zwrocona do kamery.</summary>
@@ -179,13 +216,7 @@ namespace Glinianka.CraftView
             if (cam == null || _clayRoot == null) return false;
             try
             {
-                Vector3 normal = -cam.transform.forward;
-                normal.y = 0f;
-                if (normal.sqrMagnitude < 1e-6f) normal = Vector3.back;
-                var plane = new Plane(normal.normalized, _clayRoot.position);
-                Ray ray = cam.ScreenPointToRay(UnityEngine.Input.mousePosition);
-                if (!plane.Raycast(ray, out float enter)) return false;
-                world = ray.GetPoint(enter);
+                if (!ScreenToWheelPlane(cam, UnityEngine.Input.mousePosition, _clayRoot.position, out world)) return false;
                 held = UnityEngine.Input.GetMouseButton(0);
                 return true;
             }

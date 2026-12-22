@@ -246,12 +246,19 @@ potem trzymaj LPM z kursorem na glinie. W S7: otwórz bryłę od góry wzdłuż 
 
 ### Weryfikacja
 
-* `dotnet test Tools/DotnetTests/Glinianka.Core.Tests.csproj` → **210/210 passed** (130 testów Core + 80 Craft),
+* `dotnet test Tools/DotnetTests/Glinianka.Core.Tests.csproj` → **220/220 passed** (130 testów Core + 90 Craft),
   w tym integracja S6→S7 z prawdziwym automatem stanów i „skryptowy garncarz”, który samymi pozami kontrolera
-  spełnia P12.
-* Warstwa Unity (`CraftView`, zmiany w `Unity/`) **nie była jeszcze uruchomiona w edytorze** — sprawdzona tylko
-  kompilacją względem zastępstw API Unity. Do zrobienia w Unity 6000.6.7f1: Play w `Pracownia.unity`,
-  Test Runner → PlayMode (`CraftPlayModeTests`), smoke test.
+  spełnia P12. Pokrycie linii logiki Craft (coverlet) ≈ 95%.
+* Unity 6000.6.7f1, Test Runner: **EditMode 220/220**, **PlayMode 24/24** (`BootstrapPlayModeTests`,
+  `CraftPlayModeTests`, `CraftViewPlayModeTests`: siatka i LOD, glina na kole, poza narzędzia, głowica,
+  obrót z kołem, mapowanie wejścia, CONFIG z telefonu → narzędzie). Play w `Pracownia.unity` bez błędów.
+  Z linii poleceń (projekt nie może być otwarty w edytorze):
+  `Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults pm.xml`.
+* Naprawione przy okazji testów PlayMode: `UnitySceneLoader` ładował Pracownię w trybie `Single`, co usuwało scenę
+  `InitTestScene…` razem z kontrolerem testów — każdy test PlayMode wisiał na zawsze (także na `dev`). Pod test
+  runnerem lokacje ładują się teraz addytywnie. Scena spoza Build Settings jest wykrywana przez
+  `Application.CanStreamedLevelBeLoaded` (`LoadScene` nie rzuca wyjątku). Test Bootstrap nie zakłada już braku
+  zapisu (po wcześniejszej sesji pierwsza pozycja menu to „Kontynuuj”).
 
 ### Otwarte sprawy
 

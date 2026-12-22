@@ -20,20 +20,10 @@ namespace Glinianka.Tests
         [UnityTest]
         public IEnumerator Craft_ClayStandsOnWheel_MeshFollowsProfileAndWheel()
         {
-            yield return WaitFor(() => GameBootstrap.Instance != null, 5f);
+            yield return ReachCentering();
             GameBootstrap boot = GameBootstrap.Instance!;
             Assert.IsNotNull(boot.CraftModule, "w grze (bez -gliniankaSmoke) dziala prawdziwy CraftModule");
             Assert.IsNotNull(boot.CraftPresenter);
-
-            // dojscie do S6 (jesli poprzedni test juz tam nie doszedl)
-            yield return WaitFor(() => boot.Machine.CurrentId == StateId.S3 || boot.Machine.CurrentId == StateId.S6, 10f);
-            if (boot.Machine.CurrentId == StateId.S3)
-            {
-                boot.Machine.HandleAction(GameAction.Confirm); // S5
-                yield return null;
-                boot.Machine.HandleAction(GameAction.Confirm); // S6
-                yield return null;
-            }
             Assert.AreEqual(StateId.S6, boot.Machine.CurrentId);
 
             CraftPresenter presenter = boot.CraftPresenter!;
@@ -64,6 +54,25 @@ namespace Glinianka.Tests
             Assert.AreNotEqual(rot0, view.transform.localRotation, "siatka obraca sie z kolem");
 
             boot.CraftModule.ResetClay();
+        }
+
+        /// <summary>
+        /// Doprowadza aplikacje do S6 (centrowanie): czeka na GameBootstrap i menu S3, potem A (Nowa sesja) i A (Start).
+        /// Gdy inny test juz tam doszedl - nic nie robi.
+        /// </summary>
+        public static IEnumerator ReachCentering()
+        {
+            yield return WaitFor(() => GameBootstrap.Instance != null, 5f);
+            GameBootstrap boot = GameBootstrap.Instance!;
+            yield return WaitFor(() => boot.Machine.CurrentId == StateId.S3 || boot.Machine.CurrentId == StateId.S6, 10f);
+            if (boot.Machine.CurrentId == StateId.S3)
+            {
+                BootstrapPlayModeTests.SelectMenuOption(boot, "s3.opt.new");
+                boot.Machine.HandleAction(GameAction.Confirm); // S5
+                yield return null;
+                boot.Machine.HandleAction(GameAction.Confirm); // S6
+                yield return null;
+            }
         }
 
         private static IEnumerator WaitFor(Func<bool> condition, float timeoutSeconds)
