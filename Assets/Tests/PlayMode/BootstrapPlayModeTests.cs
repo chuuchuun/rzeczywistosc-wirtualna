@@ -48,6 +48,8 @@ namespace Glinianka.Tests
             Assert.IsTrue(boot.Services.Hud.ConnStatus.Phone);
 
             // P06: A (Nowa sesja) -> S5, P10: A (Start) -> S6
+            // Po wczesniejszej sesji pierwsza pozycja to "Kontynuuj" (P07) - schodzimy na "Nowa sesja".
+            SelectMenuOption(boot, "s3.opt.new");
             boot.Machine.HandleAction(GameAction.Confirm);
             yield return null;
             Assert.AreEqual(StateId.S5, boot.Machine.CurrentId);
@@ -68,6 +70,19 @@ namespace Glinianka.Tests
             boot.Machine.HandleAction(GameAction.Undo);
             yield return null;
             Assert.AreEqual(StateId.S6, boot.Machine.CurrentId);
+        }
+
+        /// <summary>Zaznacza w biezacym menu pozycje o danym kluczu lokalizacji (LS w dol, najwyzej raz dookola).</summary>
+        public static void SelectMenuOption(GameBootstrap boot, string optionKey)
+        {
+            string label = boot.Localization.Get(optionKey);
+            var panel = boot.Services.Hud.Panel;
+            for (int i = 0; i < panel.Options.Count; i++)
+            {
+                if (panel.SelectedIndex >= 0 && panel.SelectedIndex < panel.Options.Count && panel.Options[panel.SelectedIndex] == label) return;
+                boot.Machine.HandleAction(GameAction.NavigateDown);
+            }
+            Assert.Fail("Brak pozycji menu '" + label + "'");
         }
 
         private static IEnumerator WaitFor(Func<bool> condition, float timeoutSeconds)

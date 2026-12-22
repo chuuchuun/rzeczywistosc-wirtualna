@@ -32,7 +32,7 @@ namespace Glinianka.Unity
             // Krotsze czasy symulacji, zeby smoke trwal ~25 s zamiast ~80 s.
             _boot.Link.ControllersConnectDelay = 0.05f;
             _boot.Link.PhoneConnectDelay = 0.10f;
-            _boot.Craft.FiringSeconds = 1.5f;
+            _boot.CraftStub.FiringSeconds = 1.5f;
             Application.logMessageReceived += OnLog;
             StartCoroutine(Run());
         }

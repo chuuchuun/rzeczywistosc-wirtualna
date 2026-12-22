@@ -9,6 +9,7 @@
         "Glinianka.Input",
         "Glinianka.Link",
         "Glinianka.Craft",
+        "Glinianka.CraftView",
         "Glinianka.Unity"
     ],
     "includePlatforms": [],

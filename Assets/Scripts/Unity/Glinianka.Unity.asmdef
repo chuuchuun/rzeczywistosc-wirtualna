@@ -6,7 +6,8 @@
         "Glinianka.Core",
         "Glinianka.Input",
         "Glinianka.Link",
-        "Glinianka.Craft"
+        "Glinianka.Craft",
+        "Glinianka.CraftView"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
